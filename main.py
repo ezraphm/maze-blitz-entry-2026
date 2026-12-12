@@ -2,9 +2,12 @@ import os
 
 
 def corridor_search(grid, start, end, stride):
-    cells = bytearray(grid)
+    cells = bytearray(b'#' * stride + grid + b'#' * stride)
+    start += stride
+    end += stride
     cells[start] = 35
     queue = [start]
+    append = queue.append
     index = 0
     distance = 0
     while index < len(queue):
@@ -13,12 +16,30 @@ def corridor_search(grid, start, end, stride):
         while index < stop:
             cell = queue[index]
             index += 1
-            for neighbor in (cell - 1, cell + 1, cell - stride, cell + stride):
-                if 0 <= neighbor < len(cells) and cells[neighbor] != 35:
-                    if neighbor == end:
-                        return distance
-                    cells[neighbor] = 35
-                    queue.append(neighbor)
+            neighbor = cell - 1
+            if cells[neighbor] != 35:
+                if neighbor == end:
+                    return distance
+                cells[neighbor] = 35
+                append(neighbor)
+            neighbor = cell + 1
+            if cells[neighbor] != 35:
+                if neighbor == end:
+                    return distance
+                cells[neighbor] = 35
+                append(neighbor)
+            neighbor = cell - stride
+            if cells[neighbor] != 35:
+                if neighbor == end:
+                    return distance
+                cells[neighbor] = 35
+                append(neighbor)
+            neighbor = cell + stride
+            if cells[neighbor] != 35:
+                if neighbor == end:
+                    return distance
+                cells[neighbor] = 35
+                append(neighbor)
     return -1
 
 
@@ -36,10 +57,25 @@ def solve(data):
         size = len(grid)
         start_index = grid.index(b'S')
         end_index = grid.index(b'E')
+        stride = cols + 2
+        sample_size = min(size, 256)
+        if grid.count(b'#', 0, sample_size) * 6 < sample_size:
+            sy, sx = divmod(start_index, stride)
+            ey, ex = divmod(end_index, stride)
+            lo, hi = sorted((sx, ex))
+            top, bottom = sorted((sy, ey))
+            if (
+                b'#' not in grid[sy * stride + lo:sy * stride + hi + 1]
+                and b'#' not in grid[top * stride + ex:(bottom + 1) * stride + ex:stride]
+            ) or (
+                b'#' not in grid[ey * stride + lo:ey * stride + hi + 1]
+                and b'#' not in grid[top * stride + sx:(bottom + 1) * stride + sx:stride]
+            ):
+                answers.append(str(hi - lo + bottom - top))
+                continue
         start = 1 << (size - 1 - start_index)
         end = 1 << (size - 1 - end_index)
         open_cells = int(grid.translate(translation), 2)
-        stride = cols + 2
         left = start
         right = end
         seen_left = start
